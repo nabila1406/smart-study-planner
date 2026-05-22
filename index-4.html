@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Study Planner AI</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --primary: #7774d6;
+        --primary-dark: #5752b6;
+        --secondary: #f0b9e8;
+        --accent: #55c9d1;
+        --warning: #f7b955;
+        --danger: #f06b7a;
+        --text: #393747;
+        --muted: #6c6778;
+        --line: rgba(119, 116, 214, 0.2);
+      }
+
+      * {
+        font-family: "Fredoka", sans-serif;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        min-height: 100vh;
+        color: var(--text);
+        background:
+          radial-gradient(
+            circle at top left,
+            rgba(255, 255, 255, 0.75),
+            transparent 26%
+          ),
+          radial-gradient(
+            circle at 80% 15%,
+            rgba(85, 201, 209, 0.34),
+            transparent 28%
+          ),
+          linear-gradient(135deg, #f7c7ea 0%, #d9b5f2 42%, #8c8ad7 100%);
+      }
+
+      body.app-mode {
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      #app {
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .app-layout {
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .content-area {
+        height: 100vh;
+        width: 100%;
+        overflow-y: auto;
+        transition: margin-left 0.3s ease;
+      }
+
+      .page-narrow {
+        width: min(100%, 1040px);
+        margin-inline: auto;
+      }
+
+      .page-notification {
+        width: min(100%, 920px);
+      }
+
+      .sidebar-toggle {
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        background: rgba(255, 255, 255, 0.72);
+        color: var(--primary-dark);
+        box-shadow: 0 14px 30px rgba(43, 38, 74, 0.18);
+        backdrop-filter: blur(16px);
+        transition:
+          transform 0.2s ease,
+          background 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .sidebar-toggle:hover {
+        transform: translateY(-1px);
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 18px 34px rgba(43, 38, 74, 0.22);
+      }
+
+      .sidebar-toggle-bars {
+        display: grid;
+        gap: 4px;
+        width: 18px;
+      }
+
+      .sidebar-toggle-bars span {
+        display: block;
+        height: 2.5px;
+        border-radius: 999px;
+        background: currentColor;
+      }
+
+      #sidebar {
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+
+      #sidebar::-webkit-scrollbar,
+      .content-area::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      #sidebar::-webkit-scrollbar-thumb,
+      .content-area::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.35);
+        border-radius: 999px;
+      }
+
+      @media (min-width: 1024px) {
+        #app .content-area {
+          margin-left: 285px;
+        }
+
+        #app.sidebar-collapsed #sidebar {
+          transform: translateX(-110%) !important;
+        }
+
+        #app.sidebar-collapsed .content-area {
+          margin-left: 0;
+        }
+
+        #app:not(.sidebar-collapsed) #menuBtn {
+          display: none;
+        }
+
+        #app.sidebar-collapsed #menuBtn {
+          display: block;
+        }
+      }
+
+      .auth-page,
+      .page {
+        display: none;
+      }
+
+      .auth-page.show {
+        display: flex;
+      }
+
+      .page.show {
+        display: block;
+        animation: fadeIn 0.24s ease both;
+      }
+
+      .glass {
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.48);
+        box-shadow: 0 22px 45px rgba(43, 38, 74, 0.18);
+        backdrop-filter: blur(18px);
+      }
+
+      .soft-card {
+        background: rgba(255, 255, 255, 0.58);
+        border: 1px solid rgba(255, 255, 255, 0.48);
+        box-shadow: 0 14px 26px rgba(43, 38, 74, 0.12);
+      }
+
+      .input-field {
+        width: 100%;
+        border: 2px solid rgba(119, 116, 214, 0.28);
+        background: rgba(255, 255, 255, 0.82);
+        outline: none;
+        transition: 0.2s ease;
+      }
+
+      .input-field:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(119, 116, 214, 0.16);
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, var(--primary), #9e78df);
+        color: white;
+        transition: 0.2s ease;
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 25px rgba(87, 82, 182, 0.24);
+      }
+
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.74);
+        color: var(--primary-dark);
+        border: 1px solid rgba(119, 116, 214, 0.18);
+        transition: 0.2s ease;
+      }
+
+      .btn-secondary:hover {
+        transform: translateY(-1px);
+        background: white;
+      }
+
+      .sidebar {
+        background: rgba(75, 72, 160, 0.92);
+        border-right: 1px solid rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(18px);
+      }
+
+      .nav.active,
+      .nav:hover {
+        background: rgba(255, 255, 255, 0.22);
+        transform: translateX(8px);
+      }
+
+      .schedule-grid {
+        min-width: 920px;
+        display: grid;
+        grid-template-columns: 94px repeat(7, minmax(118px, 1fr));
+        overflow: hidden;
+        border-radius: 22px;
+        border: 1px solid var(--line);
+      }
+
+      .schedule-cell,
+      .schedule-head,
+      .schedule-time {
+        min-height: 104px;
+        border-right: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .schedule-head,
+      .schedule-time {
+        min-height: 68px;
+        background: rgba(255, 255, 255, 0.68);
+      }
+
+      .schedule-card {
+        background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.88),
+          rgba(255, 255, 255, 0.58)
+        );
+        border-left: 5px solid var(--primary);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        border-radius: 999px;
+        padding: 0.28rem 0.65rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.65);
+      }
+
+      .toast {
+        animation: toastIn 0.25s ease both;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateY(-12px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="toastContainer" class="fixed right-4 top-4 z-[99] space-y-3"></div>
+
+    <!-- LOGIN -->
+    <main
+      id="loginPage"
+      class="auth-page show min-h-screen items-center justify-center p-4 sm:p-6"
+    >
+      <section class="w-full max-w-[620px] text-center">
+        <div
+          class="mb-7 flex flex-col items-center justify-center gap-4 sm:flex-row sm:items-end"
+        >
+          <img
+            src="assets/tudy.png"
+            alt="Logo"
+            class="h-20 w-20 object-contain"
+          />
+          <div class="text-center sm:text-left">
+            <p
+              class="text-sm font-bold uppercase tracking-[.35em] text-white/85"
+            >
+              AI Study System
+            </p>
+            <h1
+              class="text-4xl font-bold leading-tight text-white drop-shadow sm:text-5xl"
+            >
+              Smart Study Planner
+            </h1>
+          </div>
+        </div>
+
+        <form id="loginForm" class="glass rounded-[32px] p-6 text-left sm:p-9">
+          <h2 class="text-center text-2xl font-bold sm:text-3xl">
+            Selamat Datang!
+          </h2>
+          <p class="mb-7 text-center text-neutral-600">
+            Masuk untuk melihat jadwal belajar AI kamu.
+          </p>
+
+          <label for="loginEmail" class="font-bold">Email</label>
+          <input
+            id="loginEmail"
+            class="input-field mt-2 mb-4 rounded-2xl px-5 py-4"
+            placeholder="contoh@email.com"
+            type="email"
+            autocomplete="email"
+          />
+
+          <label for="loginPassword" class="font-bold">Password</label>
+          <input
+            id="loginPassword"
+            class="input-field mt-2 rounded-2xl px-5 py-4"
+            placeholder="Masukkan password"
+            type="password"
+            autocomplete="current-password"
+          />
+
+          <button
+            type="submit"
+            class="btn-primary mt-8 w-full rounded-2xl px-8 py-4 text-lg font-bold"
+          >
+            Masuk ke Planner
+          </button>
+        </form>
+
+        <p class="mt-5 text-white">
+          Belum punya akun?
+          <button
+            id="toRegister"
+            type="button"
+            class="font-bold underline decoration-white/70 underline-offset-4"
+          >
+            Daftar di sini
+          </button>
+        </p>
+      </section>
+    </main>
+
+    <!-- REGISTER -->
+    <main
+      id="registerPage"
+      class="auth-page min-h-screen items-center justify-center p-4 sm:p-6"
+    >
+      <section class="w-full max-w-[640px] text-center">
+        <div
+          class="mx-auto mb-6 grid h-20 w-20 place-items-center rounded-[28px] bg-white/50 text-4xl shadow-xl"
+        >
+          ✨
+        </div>
+        <h1 class="mb-7 text-4xl font-bold text-white drop-shadow sm:text-5xl">
+          Buat Akun
+        </h1>
+
+        <form
+          id="registerForm"
+          class="glass rounded-[32px] p-6 text-left sm:p-9"
+        >
+          <label for="regUsername" class="font-bold">Username</label>
+          <input
+            id="regUsername"
+            class="input-field mt-2 mb-4 rounded-2xl px-5 py-4"
+            placeholder="Nama kamu"
+            type="text"
+            autocomplete="name"
+          />
+
+          <label for="regEmail" class="font-bold">Email</label>
+          <input
+            id="regEmail"
+            class="input-field mt-2 mb-4 rounded-2xl px-5 py-4"
+            placeholder="contoh@email.com"
+            type="email"
+            autocomplete="email"
+          />
+
+          <label for="regPassword" class="font-bold">Password</label>
+          <input
+            id="regPassword"
+            class="input-field mt-2 rounded-2xl px-5 py-4"
+            placeholder="Minimal 6 karakter"
+            type="password"
+            autocomplete="new-password"
+          />
+
+          <button
+            type="submit"
+            class="btn-primary mt-8 w-full rounded-2xl px-8 py-4 text-lg font-bold"
+          >
+            Daftar Sekarang
+          </button>
+        </form>
+
+        <p class="mt-5 text-white">
+          Sudah punya akun?
+          <button
+            id="toLogin"
+            type="button"
+            class="font-bold underline decoration-white/70 underline-offset-4"
+          >
+            Masuk di sini
+          </button>
+        </p>
+      </section>
+    </main>
+
+    <!-- APP -->
+    <main id="app" class="hidden h-screen">
+      <button
+        id="menuBtn"
+        type="button"
+        aria-label="Buka sidebar"
+        aria-expanded="false"
+        class="sidebar-toggle fixed left-4 top-4 z-50"
+      >
+        <span class="sidebar-toggle-bars" aria-hidden="true"
+          ><span></span><span></span><span></span
+        ></span>
+      </button>
+      <div
+        id="sidebarOverlay"
+        class="fixed inset-0 z-30 hidden bg-black/40 lg:hidden"
+      ></div>
+
+      <div class="app-layout flex">
+        <aside
+          id="sidebar"
+          class="sidebar fixed left-0 top-0 z-40 flex h-screen w-[285px] -translate-x-full flex-col px-5 py-6 text-white transition-transform duration-300 lg:translate-x-0 lg:rounded-r-[48px]"
+        >
+          <div class="mb-8 flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xl font-bold leading-tight">
+                Smart Study<br />Planner AI
+              </p>
+              <p class="text-xs text-white/70">Explainable AI Schedule</p>
+            </div>
+            <button
+              id="closeSidebarBtn"
+              type="button"
+              aria-label="Tutup navbar"
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/18 text-xl font-bold transition hover:bg-white/28"
+            >
+              ×
+            </button>
+          </div>
+
+          <nav class="flex flex-col gap-3 text-base font-bold">
+            <button
+              data-page="dashboard"
+              class="nav active flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all duration-300"
+            >
+              ⌂ <span>Dashboard</span>
+            </button>
+            <button
+              data-page="task"
+              class="nav flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all duration-300"
+            >
+              ＋ <span>Tambah Tugas</span>
+            </button>
+            <button
+              data-page="schedule"
+              class="nav flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all duration-300"
+            >
+              📅 <span>Jadwal AI</span>
+            </button>
+            <button
+              data-page="progress"
+              class="nav flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all duration-300"
+            >
+              ✓ <span>Progress</span>
+            </button>
+            <button
+              data-page="evaluation"
+              class="nav flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all duration-300"
+            >
+              📋 <span>Evaluasi AI</span>
+            </button>
+            <button
+              data-page="notification"
+              class="nav flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all duration-300"
+            >
+              🔔 <span>Notifikasi</span>
+            </button>
+          </nav>
+
+          <div class="mt-auto rounded-3xl bg-white/16 p-4 text-sm">
+            <div class="flex items-center gap-3">
+              <div
+                class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/25 text-2xl"
+              >
+                👩‍🎓
+              </div>
+              <div class="min-w-0">
+                <b class="profileName block truncate">User</b>
+                <span class="profileEmail block break-all text-xs text-white/75"
+                  >-</span
+                >
+                <button
+                  id="logoutBtn"
+                  type="button"
+                  class="mt-2 text-xs font-bold text-red-100 underline underline-offset-4"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <section
+          class="content-area flex-1 p-4 pt-20 sm:p-7 sm:pt-20 lg:p-10 xl:p-14"
+        >
+          <!-- DASHBOARD -->
+          <section id="dashboard" class="page show">
+            <div
+              class="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end"
+            >
+              <div>
+                <p class="badge mb-3">🚀 Sistem AI aktif</p>
+                <h1 class="text-3xl font-bold sm:text-4xl xl:text-5xl">
+                  Halo, <span class="profileName">User</span>!
+                </h1>
+                <p class="mt-2 text-lg text-[var(--muted)] sm:text-xl">
+                  Fokus ke tugas yang paling penting hari ini.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-jump="task"
+                class="btn-primary rounded-2xl px-6 py-4 font-bold"
+              >
+                + Tambah Tugas
+              </button>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div class="glass rounded-3xl p-6">
+                <p class="text-sm font-bold text-[var(--muted)]">Total Tugas</p>
+                <p id="statTotal" class="mt-2 text-5xl font-bold">0</p>
+              </div>
+              <div class="glass rounded-3xl p-6">
+                <p class="text-sm font-bold text-[var(--muted)]">Selesai</p>
+                <p id="statDone" class="mt-2 text-5xl font-bold">0</p>
+              </div>
+              <div class="glass rounded-3xl p-6">
+                <p class="text-sm font-bold text-[var(--muted)]">
+                  Belum Selesai
+                </p>
+                <p id="statPending" class="mt-2 text-5xl font-bold">0</p>
+              </div>
+              <div class="glass rounded-3xl p-6">
+                <p class="text-sm font-bold text-[var(--muted)]">
+                  Prioritas Tinggi
+                </p>
+                <p id="statUrgent" class="mt-2 text-5xl font-bold">0</p>
+              </div>
+            </div>
+
+            <div class="mt-6 grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
+              <div class="glass rounded-3xl p-6 sm:p-7">
+                <div class="mb-5 flex items-center justify-between gap-4">
+                  <div>
+                    <h2 class="text-2xl font-bold">Rekomendasi AI Hari Ini</h2>
+                    <p class="text-[var(--muted)]">
+                      AI memilih tugas berdasarkan deadline, kesulitan, dan
+                      estimasi waktu.
+                    </p>
+                  </div>
+                  <span id="focusTaskScore" class="badge bg-white/80"
+                    >Skor 0</span
+                  >
+                </div>
+                <div class="rounded-3xl bg-white/62 p-5">
+                  <p id="focusTaskName" class="text-2xl font-bold">
+                    Belum ada tugas aktif.
+                  </p>
+                  <p id="focusTaskReason" class="mt-2 text-[var(--muted)]">
+                    Tambahkan tugas agar AI bisa membuat prioritas belajar.
+                  </p>
+                  <div class="mt-5 h-4 overflow-hidden rounded-full bg-white">
+                    <div
+                      id="progressBar"
+                      class="h-full rounded-full bg-[var(--accent)] transition-all duration-500"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                  <p
+                    id="progressText"
+                    class="mt-2 text-sm font-bold text-[var(--muted)]"
+                  >
+                    Progress 0%
+                  </p>
+                </div>
+              </div>
+
+              <div class="glass rounded-3xl p-6 sm:p-7">
+                <h2 class="mb-4 text-2xl font-bold">Tugas Terdekat</h2>
+                <div id="upcomingTasks" class="space-y-3"></div>
+              </div>
+            </div>
+
+            <div class="mt-6 grid gap-5 xl:grid-cols-2">
+              <div class="glass rounded-3xl p-6 sm:p-7">
+                <h2 class="mb-4 text-2xl font-bold">Preview Jadwal AI</h2>
+                <div id="dashboardSchedulePreview" class="space-y-3"></div>
+              </div>
+              <div class="glass rounded-3xl p-6 sm:p-7">
+                <h2 class="mb-4 text-2xl font-bold">Insight Sistem</h2>
+                <p
+                  id="aiDailyInsight"
+                  class="rounded-3xl bg-white/62 p-5 text-lg"
+                >
+                  Belum ada data yang dianalisis.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAMBAH TUGAS -->
+          <section id="task" class="page page-narrow">
+            <div class="mb-8">
+              <p class="badge mb-3">🧠 Input untuk AI</p>
+              <h1 class="text-3xl font-bold sm:text-4xl">Tambah Tugas Baru</h1>
+              <p class="mt-2 text-lg text-[var(--muted)]">
+                Semakin lengkap datanya, semakin bagus jadwal yang dibuat AI.
+              </p>
+            </div>
+
+            <form
+              id="taskForm"
+              class="glass mx-auto w-full rounded-3xl p-6 sm:p-9"
+            >
+              <div class="grid gap-5 lg:grid-cols-2">
+                <div class="lg:col-span-2">
+                  <label for="taskName" class="font-bold">Nama Tugas</label>
+                  <input
+                    id="taskName"
+                    class="input-field mt-2 rounded-2xl px-5 py-4"
+                    placeholder="Contoh: Mengerjakan laporan Sistem AI"
+                  />
+                </div>
+
+                <div>
+                  <label for="taskSubject" class="font-bold"
+                    >Mata Kuliah / Kategori</label
+                  >
+                  <input
+                    id="taskSubject"
+                    class="input-field mt-2 rounded-2xl px-5 py-4"
+                    placeholder="Contoh: Sistem AI"
+                  />
+                </div>
+
+                <div>
+                  <label for="deadline" class="font-bold">Deadline</label>
+                  <input
+                    id="deadline"
+                    class="input-field mt-2 rounded-2xl px-5 py-4"
+                    type="date"
+                  />
+                </div>
+
+                <div>
+                  <label for="difficulty" class="font-bold"
+                    >Tingkat Kesulitan</label
+                  >
+                  <select
+                    id="difficulty"
+                    class="input-field mt-2 rounded-2xl px-5 py-4"
+                  >
+                    <option value="">Pilih tingkat kesulitan</option>
+                    <option value="Mudah">Mudah</option>
+                    <option value="Sedang">Sedang</option>
+                    <option value="Sulit">Sulit</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="preferredTime" class="font-bold"
+                    >Waktu Belajar Favorit</label
+                  >
+                  <select
+                    id="preferredTime"
+                    class="input-field mt-2 rounded-2xl px-5 py-4"
+                  >
+                    <option value="Fleksibel">Fleksibel</option>
+                    <option value="Pagi">Pagi</option>
+                    <option value="Sore">Sore</option>
+                    <option value="Malam">Malam</option>
+                  </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                  <label for="taskNotes" class="font-bold"
+                    >Catatan Tambahan</label
+                  >
+                  <textarea
+                    id="taskNotes"
+                    class="input-field mt-2 min-h-[120px] rounded-2xl px-5 py-4"
+                    placeholder="Contoh: perlu riset, buat PPT, latihan presentasi..."
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="mt-8 flex flex-wrap gap-4">
+                <button
+                  type="submit"
+                  class="btn-primary rounded-2xl px-8 py-4 font-bold"
+                >
+                  Simpan & Analisis AI
+                </button>
+                <button
+                  type="reset"
+                  class="btn-secondary rounded-2xl px-8 py-4 font-bold"
+                >
+                  Batal
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- JADWAL AI -->
+          <section id="schedule" class="page">
+            <div
+              class="mb-8 flex flex-col justify-between gap-5 xl:flex-row xl:items-end"
+            >
+              <div>
+                <p class="badge mb-3">📅 AI Scheduling</p>
+                <h1 class="text-3xl font-bold sm:text-4xl">
+                  Jadwal Belajar AI
+                </h1>
+                <p id="weekLabel" class="mt-2 text-lg text-[var(--muted)]">
+                  Minggu ini
+                </p>
+              </div>
+              <button
+                id="generateBtn"
+                type="button"
+                class="btn-primary rounded-2xl px-6 py-4 font-bold"
+              >
+                Generate Ulang ↻
+              </button>
+            </div>
+
+            <div
+              id="scheduleSummary"
+              class="mb-6 grid gap-4 sm:grid-cols-3"
+            ></div>
+
+            <div class="glass overflow-x-auto rounded-3xl p-3 sm:p-4">
+              <div id="scheduleGrid" class="schedule-grid"></div>
+            </div>
+
+            <div class="glass mt-6 rounded-3xl p-6 sm:p-7">
+              <h2 class="mb-4 text-2xl font-bold">
+                Kenapa AI Menyusun Jadwal Ini?
+              </h2>
+              <div id="aiExplainList" class="grid gap-3 lg:grid-cols-3"></div>
+            </div>
+          </section>
+
+          <!-- PROGRESS -->
+          <section id="progress" class="page">
+            <div class="mb-8">
+              <p class="badge mb-3">📈 Tracking</p>
+              <h1 class="text-3xl font-bold sm:text-4xl">Progress Belajar</h1>
+              <p class="mt-2 text-lg text-[var(--muted)]">
+                Tandai tugas selesai agar evaluasi AI makin akurat.
+              </p>
+            </div>
+
+            <div class="grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
+              <div class="glass rounded-3xl p-6 sm:p-7 text-center">
+                <h2 class="text-2xl font-bold">Progress Keseluruhan</h2>
+                <div class="my-7 flex justify-center">
+                  <div
+                    id="circleProgress"
+                    class="grid h-44 w-44 place-items-center rounded-full"
+                    style="
+                      background: conic-gradient(
+                        var(--accent) 0%,
+                        rgba(255, 255, 255, 0.65) 0%
+                      );
+                    "
+                  >
+                    <div
+                      class="grid h-32 w-32 place-items-center rounded-full bg-[#f2e9f7]"
+                    >
+                      <p id="overallPercent" class="text-5xl font-bold">0%</p>
+                    </div>
+                  </div>
+                </div>
+                <p id="overallText" class="text-lg text-[var(--muted)]">
+                  Belum ada tugas.
+                </p>
+              </div>
+
+              <div class="glass rounded-3xl p-6 sm:p-7">
+                <div class="mb-5 grid gap-3 sm:grid-cols-[1fr_190px]">
+                  <input
+                    id="searchTask"
+                    class="input-field rounded-2xl px-5 py-3"
+                    placeholder="Cari tugas..."
+                  />
+                  <select
+                    id="filterStatus"
+                    class="input-field rounded-2xl px-5 py-3"
+                  >
+                    <option value="all">Semua</option>
+                    <option value="active">Belum selesai</option>
+                    <option value="done">Selesai</option>
+                    <option value="urgent">Prioritas tinggi</option>
+                  </select>
+                </div>
+                <div id="progressList" class="space-y-3"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- EVALUASI -->
+          <section id="evaluation" class="page">
+            <div class="mb-8">
+              <p class="badge mb-3">🔎 Explainable AI</p>
+              <h1 class="text-3xl font-bold sm:text-4xl">Evaluasi AI</h1>
+              <p class="mt-2 text-lg text-[var(--muted)]">
+                Analisis ini menjelaskan kondisi belajar dan rekomendasi yang
+                perlu dilakukan.
+              </p>
+            </div>
+
+            <div class="grid gap-5 xl:grid-cols-[1fr_.9fr]">
+              <div class="glass rounded-3xl p-6 sm:p-7">
+                <div
+                  class="mb-5 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <h2 class="text-2xl font-bold">Ringkasan Evaluasi</h2>
+                  <span id="aiScoreBadge" class="badge">Skor AI 0/100</span>
+                </div>
+                <p
+                  id="evaluationText"
+                  class="rounded-3xl bg-white/62 p-5 text-lg"
+                >
+                  Belum ada tugas untuk dievaluasi.
+                </p>
+                <div id="recommendationCards" class="mt-5 grid gap-4"></div>
+              </div>
+
+              <div class="space-y-5">
+                <div class="glass rounded-3xl p-6 sm:p-7">
+                  <h2 class="mb-4 text-2xl font-bold">Risiko Deadline</h2>
+                  <div id="riskAnalysis" class="space-y-3"></div>
+                </div>
+                <div class="glass rounded-3xl p-6 sm:p-7">
+                  <h2 class="mb-4 text-2xl font-bold">Kategori Tugas</h2>
+                  <div id="categoryChart" class="space-y-3"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- NOTIFIKASI -->
+          <section id="notification" class="page page-narrow page-notification">
+            <div class="mb-8">
+              <p class="badge mb-3">🔔 Reminder</p>
+              <h1 class="text-3xl font-bold sm:text-4xl">Notifikasi</h1>
+              <p class="mt-2 text-lg text-[var(--muted)]">
+                Pengingat berdasarkan deadline dan skor prioritas AI.
+              </p>
+            </div>
+
+            <div class="glass mx-auto w-full rounded-3xl p-6 sm:p-7">
+              <div id="notificationBox" class="space-y-4"></div>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+
+    <script src="script-1.js" defer></script>
+  </body>
+</html>
